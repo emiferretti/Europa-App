@@ -1,5 +1,5 @@
 import { userRepository } from '../repositories/user.repository'
-import { hashPassword, verifyPassword } from '../utils/password'
+import { fakeVerify, hashPassword, needsRehash, verifyPassword } from '../utils/password'
 import { signToken } from '../utils/jwt'
 import { Conflict, Unauthorized } from '../errors/httpError'
 import type { LoginInput, RegisterInput } from '../dtos/auth.dto'
@@ -34,14 +34,21 @@ export const authService = {
 
   async login(input: LoginInput): Promise<AuthResult> {
     const user = await userRepository.findByEmail(input.email)
-    // mismo mensaje en los dos casos para no dar pistas de que emails estan registrados
-    if (!user) {
-      throw Unauthorized('Email o contrasena incorrectos')
+
+    // mismo mensaje y mismo tiempo de respuesta exista o no el email,
+    // asi no se puede averiguar que emails estan registrados
+    const valid = user
+      ? await verifyPassword(input.password, user.passwordHash)
+      : await fakeVerify(input.password)
+
+    if (!user || !valid) {
+      throw Unauthorized('Email o contraseña incorrectos')
     }
 
-    const valid = await verifyPassword(input.password, user.passwordHash)
-    if (!valid) {
-      throw Unauthorized('Email o contrasena incorrectos')
+    // si el hash es de antes de subir el costo de bcrypt, lo actualizo
+    if (needsRehash(user.passwordHash)) {
+      const passwordHash = await hashPassword(input.password)
+      await userRepository.updatePasswordHash(user.id, passwordHash)
     }
 
     return buildAuthResult(user)

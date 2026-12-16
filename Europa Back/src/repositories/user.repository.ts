@@ -12,4 +12,8 @@ export const userRepository = {
   create(data: { name: string; email: string; passwordHash: string }) {
     return prisma.user.create({ data })
   },
+
+  updatePasswordHash(id: string, passwordHash: string) {
+    return prisma.user.update({ where: { id }, data: { passwordHash } })
+  },
 }

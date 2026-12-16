@@ -13,3 +13,5 @@ export const REST_SERVER_URL =
 export const TOKEN_KEY = 'europa-token'
 export const USER_KEY = 'europa-user'
 export const ACTIVE_TRIP_KEY = 'europa-active-trip'
+// solo el email: la contraseña nunca se guarda en el navegador desde la app
+export const REMEMBERED_EMAIL_KEY = 'europa-remembered-email'
