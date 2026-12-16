@@ -16,6 +16,15 @@ export function errorHandler(
     return res.status(err.statusCode).json(fail(err.errors))
   }
 
+  // errores de express.json: body demasiado grande o JSON mal armado
+  const bodyErrorType = (err as { type?: unknown })?.type
+  if (bodyErrorType === 'entity.too.large') {
+    return res.status(413).json(fail('El pedido es demasiado grande'))
+  }
+  if (bodyErrorType === 'entity.parse.failed') {
+    return res.status(400).json(fail('El formato del pedido es invalido'))
+  }
+
   // P2002 = dato repetido (por ej. un email ya usado)
   if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
     return res.status(409).json(fail('Ya existe un registro con esos datos'))

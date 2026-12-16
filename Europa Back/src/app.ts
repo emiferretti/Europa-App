@@ -30,8 +30,11 @@ export function createApp() {
     }),
   )
 
-  // limite de 1mb para el body
+  // limite de 1mb para el body (en login/registro alcanza con 10kb)
+  app.use('/api/auth', express.json({ limit: '10kb' }))
   app.use(express.json({ limit: '1mb' }))
+
+  const tooMany = (msg: string) => ({ success: false, payload: null, errors: [msg], warnings: [] })
 
   // limite general de pedidos a la api
   const apiLimiter = rateLimit({
@@ -39,19 +42,34 @@ export function createApp() {
     max: 300,
     standardHeaders: true,
     legacyHeaders: false,
+    message: tooMany('Demasiados pedidos, espera unos minutos'),
   })
 
-  // en login y registro mas estricto, por si alguien prueba contraseñas a lo bruto
+  // en login y registro mas estricto, por si alguien prueba contraseñas a lo bruto (por IP)
   const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 20,
     standardHeaders: true,
     legacyHeaders: false,
-    message: { success: false, payload: null, errors: ['Demasiados intentos, espera unos minutos'], warnings: [] },
+    message: tooMany('Demasiados intentos, espera unos minutos'),
+  })
+
+  // ademas, por cuenta: si alguien prueba muchas contraseñas sobre el mismo
+  // email (aunque cambie de IP) bloqueo esa cuenta 15 minutos.
+  // solo cuentan los intentos fallidos.
+  const loginPerEmailLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 8,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skipSuccessfulRequests: true,
+    skip: (req) => typeof req.body?.email !== 'string',
+    keyGenerator: (req) => `login:${String(req.body.email).trim().toLowerCase()}`,
+    message: tooMany('Demasiados intentos fallidos para esta cuenta, proba de nuevo en 15 minutos'),
   })
 
   app.use('/api', apiLimiter)
-  app.use('/api/auth/login', authLimiter)
+  app.use('/api/auth/login', authLimiter, loginPerEmailLimiter)
   app.use('/api/auth/register', authLimiter)
 
   app.use('/api', routes)
