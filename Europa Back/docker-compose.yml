@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: europa-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: europa
+      POSTGRES_PASSWORD: europa_dev_password
+      POSTGRES_DB: europa
+    ports:
+      - "5432:5432"
+    volumes:
+      - europa_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U europa -d europa"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  europa_pgdata:

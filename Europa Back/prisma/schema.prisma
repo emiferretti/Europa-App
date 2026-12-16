@@ -1,0 +1,88 @@
+// Base de datos de Europa (PostgreSQL).
+// En produccion uso Neon y en local Neon o el docker-compose.
+//
+// cities queda como texto JSON y los tipos/estados como String,
+// los valores validos los controlo con zod en los dtos.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  trips Trip[]
+
+  @@map("users")
+}
+
+model Trip {
+  id         String   @id @default(uuid())
+  userId     String
+  title      String
+  cities     String   @default("[]") // destinos del viaje, guardados como JSON
+  startDate  DateTime
+  endDate    DateTime
+  budget     Decimal  @default(0)
+  currency   String   @default("EUR")
+  companions Int      @default(1)
+  accent     String   @default("#F47C48") // color para la UI
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  itineraryItems ItineraryItem[]
+  expenses       Expense[]
+
+  @@index([userId])
+  @@map("trips")
+}
+
+model ItineraryItem {
+  id        String   @id @default(uuid())
+  tripId    String
+  date      DateTime
+  title     String
+  detail    String   @default("")
+  city      String
+  type      String   @default("PLACE") // PLANE|TRAIN|SHIP|BUS|HOTEL|PLACE
+  status    String   @default("PENDING") // PENDING|CONFIRMED
+  order     Int      @default(0)
+  lat       Float?
+  lng       Float?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId])
+  @@map("itinerary_items")
+}
+
+model Expense {
+  id        String   @id @default(uuid())
+  tripId    String
+  name      String
+  amount    Decimal
+  currency  String   @default("EUR")
+  category  String   @default("OTHER") // ACCOMMODATION|TRANSPORT|FOOD|ACTIVITIES|SHOPPING|OTHER
+  city      String   @default("")
+  date      DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId])
+  @@map("expenses")
+}

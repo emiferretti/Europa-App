@@ -1,0 +1,10 @@
+{
+  "name": "Europa",
+  "short_name": "Europa",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F3EC",
+  "theme_color": "#F47C48",
+  "lang": "es",
+  "icons": []
+}
