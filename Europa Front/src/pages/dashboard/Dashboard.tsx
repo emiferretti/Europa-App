@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowRight, Calendar, ChevronRight, CircleDollarSign, MapPin, Plane, Plus, Users } from 'lucide-react'
+import { ArrowRight, Calendar, ChevronRight, CircleDollarSign, MapPin, Pencil, Plane, Plus, Users } from 'lucide-react'
 import { useTrips } from '../../features/trip/TripContext'
 import { tripService } from '../../services/tripService'
 import { getErrorMessage } from '../../services/apiAxios'
@@ -11,17 +11,18 @@ import type { TripDetail } from '../../types/TripTypes'
 export default function Dashboard() {
   const navigate = useNavigate()
   const { trips, activeTrip, selectTrip, refresh } = useTrips()
-  const [detail, setDetail] = useState<TripDetail | null>(null)
+  const [fetched, setFetched] = useState<TripDetail | null>(null)
   const [showForm, setShowForm] = useState(false)
+  const [editingTrip, setEditingTrip] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (!activeTrip) {
-      setDetail(null)
-      return
-    }
-    tripService.get(activeTrip.id).then(setDetail).catch((e) => setError(getErrorMessage(e)))
+    if (!activeTrip) return
+    tripService.get(activeTrip.id).then(setFetched).catch((e) => setError(getErrorMessage(e)))
   }, [activeTrip])
+
+  // solo uso el detalle si es del viaje elegido (al cambiar de viaje no muestro el anterior)
+  const detail = fetched && activeTrip && fetched.id === activeTrip.id ? fetched : null
 
   // si todavia no tiene viajes muestro el boton para crear uno
   if (trips.length === 0) {
@@ -58,9 +59,16 @@ export default function Dashboard() {
     <div className="page dashboard-page">
       <header className="page-header">
         <div><span className="eyebrow">Mi próximo viaje</span><h1>{activeTrip?.title}</h1></div>
-        <button className="primary-button compact" onClick={() => setShowForm(true)}>
-          <Plus size={17} /> Nuevo viaje
-        </button>
+        <div className="header-actions">
+          {activeTrip && (
+            <button className="secondary-button" onClick={() => setEditingTrip(true)}>
+              <Pencil size={16} /> Editar viaje
+            </button>
+          )}
+          <button className="primary-button compact" onClick={() => setShowForm(true)}>
+            <Plus size={17} /> Nuevo viaje
+          </button>
+        </div>
       </header>
 
       {error && <div className="auth-error">{error}</div>}
@@ -132,6 +140,14 @@ export default function Dashboard() {
         <TripFormModal
           onClose={() => setShowForm(false)}
           onSaved={async (t) => { setShowForm(false); await refresh(); selectTrip(t.id) }}
+        />
+      )}
+
+      {editingTrip && activeTrip && (
+        <TripFormModal
+          trip={activeTrip}
+          onClose={() => setEditingTrip(false)}
+          onSaved={async () => { setEditingTrip(false); await refresh() }}
         />
       )}
     </div>

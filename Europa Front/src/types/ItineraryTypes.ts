@@ -29,4 +29,8 @@ export interface CreateItineraryData {
   lng?: number
 }
 
-export type UpdateItineraryData = Partial<CreateItineraryData>
+// al editar, lat/lng en null quitan las coordenadas
+export type UpdateItineraryData = Partial<Omit<CreateItineraryData, 'lat' | 'lng'>> & {
+  lat?: number | null
+  lng?: number | null
+}

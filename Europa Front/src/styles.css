@@ -511,3 +511,24 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .route-list button:disabled { opacity: .35; cursor: default; }
 .route-preview { width: 100%; height: 230px; border-radius: 14px; border: 1px solid var(--line); z-index: 0; }
 @media (max-width: 560px) { .city-filters { grid-template-columns: 1fr; } }
+
+/* ===== Editar viaje e itinerario ===== */
+.header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.secondary-button { height: 42px; border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 13px; padding: 0 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; transition: .2s; }
+.secondary-button:hover { border-color: var(--orange); color: var(--orange); }
+.sortable-item.itinerary-item { grid-template-columns: 32px 44px 1fr auto; }
+.reorder-buttons { display: flex; flex-direction: column; gap: 2px; }
+.reorder-buttons button { width: 28px; height: 24px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.reorder-buttons button:hover:not(:disabled) { background: var(--orange-soft); color: var(--orange); }
+.reorder-buttons button:disabled { opacity: .25; cursor: default; }
+.edit-button, .status-button { width: 34px; height: 34px; border: 0; border-radius: 9px; background: var(--bg); color: var(--muted); display: grid; place-items: center; cursor: pointer; transition: .2s ease; }
+.edit-button:hover { background: var(--orange-soft); color: var(--orange); }
+.status-button:hover { color: var(--green); }
+.status-button.confirmed { background: #edf6f1; color: var(--green); }
+.confirmed-label { color: var(--green); font-size: 11px; font-weight: 700; }
+.modal-card label.checkbox-row { flex-direction: row; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+.modal-card .checkbox-row input { width: 16px; height: 16px; accent-color: var(--orange); }
+@media (max-width: 560px) {
+  .sortable-item.itinerary-item { grid-template-columns: 28px 34px 1fr; }
+  .sortable-item.itinerary-item .item-actions { grid-column: 2 / -1; justify-content: flex-start; padding-bottom: 8px; }
+}
