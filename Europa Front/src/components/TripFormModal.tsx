@@ -1,10 +1,14 @@
-import { useState } from 'react'
-import { Plus, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { ChevronDown, ChevronUp, Search, X } from 'lucide-react'
 import { tripService } from '../services/tripService'
 import { getErrorMessage } from '../services/apiAxios'
 import { toInputDate } from '../utils/format'
-import { EUROPEAN_CITIES } from '../utils/cities'
+import { CITIES, COUNTRIES, findCity, normalizeText } from '../utils/cities'
+import RouteMap from './map/RouteMap'
 import type { Trip } from '../types/TripTypes'
+
+const MAX_CITIES = 40
+const DEFAULT_ACCENT = '#7c3aed'
 
 interface Props {
   trip?: Trip // si viene un viaje es que estoy editando
@@ -23,13 +27,36 @@ export default function TripFormModal({ trip, onClose, onSaved }: Props) {
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
+  const [country, setCountry] = useState('')
+  const [search, setSearch] = useState('')
+
   const addCity = (city: string) => {
-    if (city && !cities.includes(city)) setCities((list) => [...list, city])
+    if (city && !cities.includes(city) && cities.length < MAX_CITIES) {
+      setCities((list) => [...list, city])
+      setSearch('')
+    }
   }
   const removeCity = (city: string) => setCities((list) => list.filter((c) => c !== city))
+  // el orden de la lista es el orden del recorrido en el mapa
+  const moveCity = (index: number, delta: -1 | 1) =>
+    setCities((list) => {
+      const target = index + delta
+      if (target < 0 || target >= list.length) return list
+      const copy = [...list]
+      ;[copy[index], copy[target]] = [copy[target], copy[index]]
+      return copy
+    })
 
-  // saco del selector las ciudades que ya agregue
-  const availableCities = EUROPEAN_CITIES.filter((c) => !cities.includes(c))
+  // filtro por pais y por lo que escribe (sin importar tildes), sin las ya elegidas
+  const options = useMemo(() => {
+    const query = normalizeText(search)
+    return CITIES.filter(
+      (c) =>
+        !cities.includes(c.name) &&
+        (!country || c.country === country) &&
+        (!query || normalizeText(c.name).includes(query) || normalizeText(c.country).includes(query)),
+    )
+  }, [cities, country, search])
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -44,7 +71,7 @@ export default function TripFormModal({ trip, onClose, onSaved }: Props) {
         budget: Number(budget) || 0,
         currency: currency.trim().toUpperCase(),
         companions: Number(companions) || 1,
-        accent: trip?.accent ?? '#7c3aed',
+        accent: trip?.accent ?? DEFAULT_ACCENT,
       }
       const saved = trip
         ? await tripService.update(trip.id, payload)
@@ -70,33 +97,72 @@ export default function TripFormModal({ trip, onClose, onSaved }: Props) {
         </label>
 
         <div className="city-field">
-          <span className="field-label">Ciudades del viaje</span>
-          <div className="city-picker">
-            <select
-              value=""
-              onChange={(e) => { addCity(e.target.value); e.target.value = '' }}
-            >
-              <option value="" disabled>Elegí una ciudad para agregar…</option>
-              {availableCities.map((city) => (
-                <option key={city} value={city}>{city}</option>
+          <span className="field-label">Recorrido del viaje</span>
+          <div className="city-filters">
+            <select value={country} onChange={(e) => setCountry(e.target.value)} aria-label="Filtrar por país">
+              <option value="">Todos los países</option>
+              {COUNTRIES.map((c) => (
+                <option key={c.name} value={c.name}>{c.name}</option>
               ))}
             </select>
-            <Plus size={18} className="city-picker-icon" />
+            <div className="city-search">
+              <Search size={16} />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  // Enter agrega la primera ciudad de la lista (y no envia el formulario)
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    if (options[0]) addCity(options[0].name)
+                  }
+                }}
+                placeholder={country ? `Buscá una ciudad de ${country}…` : 'Buscá una ciudad…'}
+                aria-label="Buscar ciudad"
+                maxLength={60}
+              />
+            </div>
+          </div>
+
+          <div className="city-options" role="listbox" aria-label="Ciudades disponibles">
+            {options.length === 0 ? (
+              <small className="hint">No hay ciudades que coincidan.</small>
+            ) : (
+              options.map((c) => (
+                <button type="button" key={c.name} className="city-option" onClick={() => addCity(c.name)} disabled={cities.length >= MAX_CITIES}>
+                  <strong>{c.name}</strong>
+                  <span>{c.country}</span>
+                </button>
+              ))
+            )}
           </div>
 
           {cities.length > 0 ? (
-            <div className="chip-list">
-              {cities.map((city) => (
-                <span className="chip" key={city}>
-                  {city}
-                  <button type="button" onClick={() => removeCity(city)} aria-label={`Quitar ${city}`}>
-                    <X size={13} />
-                  </button>
-                </span>
-              ))}
-            </div>
+            <>
+              <ol className="route-list">
+                {cities.map((city, index) => (
+                  <li key={city}>
+                    <span className="route-number" style={{ background: trip?.accent ?? DEFAULT_ACCENT }}>{index + 1}</span>
+                    <span className="route-name">
+                      {city}
+                      <small>{findCity(city)?.country ?? 'Sin ubicación en el mapa'}</small>
+                    </span>
+                    <button type="button" onClick={() => moveCity(index, -1)} disabled={index === 0} aria-label={`Subir ${city}`}>
+                      <ChevronUp size={15} />
+                    </button>
+                    <button type="button" onClick={() => moveCity(index, 1)} disabled={index === cities.length - 1} aria-label={`Bajar ${city}`}>
+                      <ChevronDown size={15} />
+                    </button>
+                    <button type="button" onClick={() => removeCity(city)} aria-label={`Quitar ${city}`}>
+                      <X size={15} />
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <RouteMap className="route-preview" cities={cities} accent={trip?.accent ?? DEFAULT_ACCENT} />
+            </>
           ) : (
-            <small className="hint">Elegí una o varias ciudades de la lista. Se van agregando acá abajo.</small>
+            <small className="hint">Elegí las ciudades en el orden en que las vas a visitar. El recorrido se dibuja en el mapa.</small>
           )}
         </div>
 

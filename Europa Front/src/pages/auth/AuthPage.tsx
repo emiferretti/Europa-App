@@ -194,7 +194,7 @@ export default function AuthPage() {
                 onBlur={() => { markTouched('password'); setCapsLock(false) }}
                 onKeyDown={checkCapsLock}
                 onKeyUp={checkCapsLock}
-                placeholder="••••••••"
+                placeholder={isRegister ? 'Creá una contraseña' : 'Ingresá tu contraseña'}
                 autoComplete={isRegister ? 'new-password' : 'current-password'}
                 autoCapitalize="none"
                 autoCorrect="off"
@@ -245,7 +245,7 @@ export default function AuthPage() {
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
                 onBlur={() => markTouched('confirm')}
-                placeholder="••••••••"
+                placeholder="Repetí la contraseña"
                 autoComplete="new-password"
                 maxLength={PASSWORD_MAX}
                 aria-invalid={!!visibleError('confirm')}
